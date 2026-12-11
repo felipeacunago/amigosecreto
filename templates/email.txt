@@ -1,0 +1,16 @@
+Hola {{ giver.name }}:
+
+Ya se hizo el sorteo del amigo secreto "{{ group.name }}".
+
+Te toca hacerle un regalo a: {{ receiver.name }}
+{% if group.budget %}
+Presupuesto: {{ group.budget }}{% endif %}{% if group.event_date %}
+Fecha del intercambio: {{ group.event_date }}{% endif %}
+
+Recuerda que es secreto, así que no se lo cuentes a nadie.
+
+Saludos,
+{{ sender or 'El organizador' }}
+
+--
+Recibiste este correo porque te agregaron al amigo secreto "{{ group.name }}". Si tienes dudas, responde a este mensaje.

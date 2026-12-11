@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} · Amigo Secreto{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="row between">
+    <div>
+      <h1>{{ group.name }}</h1>
+      <p class="muted">
+        {% if group.budget %}Presupuesto: {{ group.budget }} · {% endif %}
+        {% if group.event_date %}Intercambio: {{ group.event_date }} · {% endif %}
+        {% if group.drawn_at %}Sorteado el {{ group.drawn_at }} UTC{% else %}Sin sortear{% endif %}
+      </p>
+    </div>
+    <form method="post" action="{{ url_for('delete_group', group_id=group.id) }}"
+          onsubmit="return confirm('¿Eliminar este sorteo y todos sus participantes?')">
+      <button class="danger small">Eliminar sorteo</button>
+    </form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Participantes <span class="muted">({{ people|length }})</span></h2>
+  <form method="post" action="{{ url_for('add_participant', group_id=group.id) }}" class="row add">
+    <input name="name" placeholder="Nombre" required>
+    <input name="email" type="email" placeholder="correo@ejemplo.com" required>
+    <button class="primary">Agregar</button>
+  </form>
+
+  {% if people %}
+  <table>
+    <thead><tr>{% if group.drawn_at %}<th class="check"><input type="checkbox" aria-label="Marcar todos" title="Marcar todos"
+      onclick="document.querySelectorAll('input[name=pids]').forEach(c=>c.checked=this.checked)"></th>{% endif %}<th>Nombre</th><th>Email</th>{% if group.drawn_at %}<th>Correo</th>{% endif %}<th></th></tr></thead>
+    <tbody>
+    {% for p in people %}
+      <tr>
+        {% if group.drawn_at %}<td class="check"><input type="checkbox" name="pids" value="{{ p.id }}" form="resend-selected" aria-label="Seleccionar a {{ p.name }}"></td>{% endif %}
+        <td>{{ p.name }}</td>
+        <td class="muted">{{ p.email }}</td>
+        {% if group.drawn_at %}<td>{% if p.email_sent %}<span class="pill ok">Enviado</span>{% else %}<span class="pill">No enviado</span>{% endif %}</td>{% endif %}
+        <td class="right">
+          <form method="post" action="{{ url_for('delete_participant', group_id=group.id, pid=p.id) }}"
+                {% if group.drawn_at %}onsubmit="return confirm('Quitar a alguien anula el sorteo actual. ¿Seguir?')"{% endif %}>
+            <button class="link danger-text" title="Quitar">✕</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Agrega al menos 3 personas para poder sortear.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Sorteo</h2>
+  {% if not gmail_ok %}<p class="flash warn">Gmail aún no está configurado (<a href="{{ url_for('settings') }}">configúralo aquí</a>): el sorteo se guarda pero no se envían correos.</p>{% endif %}
+  <form method="post" action="{{ url_for('draw', group_id=group.id) }}" class="row"
+        {% if group.drawn_at %}onsubmit="return confirm('Ya hay un sorteo. Volver a sortear cambia todas las parejas. ¿Seguir?')"{% endif %}>
+    <button class="primary" name="send" value="1" {% if people|length < 3 %}disabled{% endif %}>
+      {{ 'Volver a sortear y enviar correos' if group.drawn_at else 'Sortear y enviar correos' }} 🎲
+    </button>
+    <button class="secondary" name="send" value="0" {% if people|length < 3 %}disabled{% endif %}>
+      Sortear sin enviar
+    </button>
+  </form>
+
+  {% if group.drawn_at %}
+  <div class="row" style="margin-top:12px">
+    <form method="post" action="{{ url_for('resend', group_id=group.id) }}" id="resend-selected">
+      <input type="hidden" name="selected" value="1">
+      <button class="secondary small" {% if not gmail_ok %}disabled{% endif %}>Reenviar a los marcados</button>
+    </form>
+    <form method="post" action="{{ url_for('resend', group_id=group.id) }}">
+      <input type="hidden" name="only_unsent" value="1">
+      <button class="secondary small">Enviar pendientes</button>
+    </form>
+    <form method="post" action="{{ url_for('resend', group_id=group.id) }}"
+          onsubmit="return confirm('¿Reenviar el correo a todos?')">
+      <button class="secondary small">Reenviar a todos</button>
+    </form>
+  </div>
+
+  <details class="reveal">
+    <summary>👀 Ver quién le tocó a quién</summary>
+    <table>
+      <thead><tr><th>Regala</th><th></th><th>A</th></tr></thead>
+      <tbody>
+      {% for p in people if p.r_name %}
+        <tr><td>{{ p.name }}</td><td class="muted">→</td><td><strong>{{ p.r_name }}</strong></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

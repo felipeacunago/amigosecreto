@@ -1,0 +1,11 @@
+.venv
+__pycache__
+*.db
+*.snap
+client_secret*.json
+token.json
+.gcloudignore
+.env
+.env.*
+.git
+CLAUDE.md

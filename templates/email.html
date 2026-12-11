@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Amigo secreto {{ group.name }}</title></head>
+<body style="margin:0;padding:0;background:#ffffff">
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2b2b2b;font-size:15px;line-height:1.5">
+  <p>Hola {{ giver.name }}:</p>
+  <p>Ya se hizo el sorteo del amigo secreto <strong>{{ group.name }}</strong>.</p>
+  <p>Te toca hacerle un regalo a:</p>
+  <p style="font-size:24px;font-weight:bold;margin:16px 0 20px;color:#1b5e20">{{ receiver.name }}</p>
+  {% if group.budget %}<p style="margin:4px 0">Presupuesto: <strong>{{ group.budget }}</strong></p>{% endif %}
+  {% if group.event_date %}<p style="margin:4px 0">Fecha del intercambio: <strong>{{ group.event_date }}</strong></p>{% endif %}
+  <p>Recuerda que es secreto, así que no se lo cuentes a nadie.</p>
+  <p>Saludos,<br>{{ sender or 'El organizador' }}</p>
+  <hr style="border:none;border-top:1px solid #e6e6e6;margin:24px 0 12px">
+  <p style="color:#777;font-size:12px">Recibiste este correo porque te agregaron al amigo secreto «{{ group.name }}». Si tienes dudas, responde a este mensaje.</p>
+</div>
+</body>
+</html>

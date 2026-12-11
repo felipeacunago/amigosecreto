@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Gmail · Amigo Secreto{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Envío de correos (Gmail)</h1>
+  {% if gmail_ok %}
+    <p><span class="pill ok">Conectado</span> Los correos se envían desde <strong>{{ token.email or 'la cuenta conectada' }}</strong>.</p>
+    <div class="row">
+      <form method="post" action="{{ url_for('gmail_test') }}"><button class="secondary small">Enviarme un correo de prueba</button></form>
+      <form method="post" action="{{ url_for('gmail_connect') }}"><button class="secondary small">Reconectar / cambiar cuenta</button></form>
+      <form method="post" action="{{ url_for('gmail_disconnect') }}" onsubmit="return confirm('¿Desconectar Gmail?')"><button class="danger small">Desconectar</button></form>
+    </div>
+  {% else %}
+    <p><span class="pill">No conectado</span> Sigue los pasos para que la app pueda mandar los correos del sorteo.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>1 · Crear el cliente OAuth en Google Cloud</h2>
+  <ol class="steps">
+    <li>Abre <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> en el proyecto de la app y configura la pantalla de consentimiento (tipo <strong>External</strong>).</li>
+    <li>En <em>Audience</em>, publícala (<strong>In production</strong>). En modo <em>Testing</em> el token vence a los 7 días.</li>
+    <li>En <em>Clients</em> crea un cliente de tipo <strong>Web application</strong> y agrega este <em>Authorized redirect URI</em>:
+      <div class="copy"><code id="ruri">{{ redirect_uri }}</code>
+        <button type="button" class="secondary small" onclick="navigator.clipboard.writeText(document.getElementById('ruri').textContent);this.textContent='Copiado'">Copiar</button></div>
+    </li>
+    <li>Copia el Client ID y el Client secret aquí abajo.</li>
+  </ol>
+  <form method="post" action="{{ url_for('save_gmail_client') }}" class="stack">
+    <label>Client ID
+      <input name="client_id" value="{{ client.client_id or '' }}" placeholder="xxxx.apps.googleusercontent.com" required>
+    </label>
+    <label>Client secret {% if client.client_secret %}<span class="muted">(guardado; vuelve a ingresarlo para cambiarlo)</span>{% endif %}
+      <input name="client_secret" type="password" placeholder="GOCSPX-…" required>
+    </label>
+    <div><button class="secondary">Guardar credenciales</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>2 · Conectar la cuenta que enviará los correos</h2>
+  <p class="muted">Te llevará a Google para autorizar el envío de correos. Como la app no está verificada, Google mostrará una advertencia: elige <em>Configuración avanzada → Ir a la app</em>.</p>
+  <form method="post" action="{{ url_for('gmail_connect') }}">
+    <button class="primary" {% if not client.client_id %}disabled{% endif %}>Conectar con Google</button>
+  </form>
+</section>
+{% endblock %}

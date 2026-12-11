@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not gmail_ok %}
+<div class="flash warn">Gmail aún no está configurado (<a href="{{ url_for('settings') }}">configúralo aquí</a>): puedes sortear, pero los correos no se enviarán hasta configurarlo.</div>
+{% endif %}
+
+<section class="card">
+  <h1>Nuevo sorteo</h1>
+  <form method="post" action="{{ url_for('create_group') }}" class="grid">
+    <label class="wide">Nombre
+      <input name="name" placeholder="Navidad familia 2026" required>
+    </label>
+    <label>Presupuesto <span class="muted">(opcional)</span>
+      <input name="budget" placeholder="$20.000">
+    </label>
+    <label>Fecha del intercambio <span class="muted">(opcional)</span>
+      <input name="event_date" type="date">
+    </label>
+    <div class="wide"><button class="primary">Crear sorteo</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Sorteos</h2>
+  {% if groups %}
+  <ul class="list">
+    {% for g in groups %}
+    <li>
+      <a href="{{ url_for('group', group_id=g.id) }}"><strong>{{ g.name }}</strong></a>
+      <span class="muted">{{ g.n }} persona{{ '' if g.n == 1 else 's' }}</span>
+      {% if g.drawn_at %}<span class="pill ok">Sorteado</span>{% else %}<span class="pill">Pendiente</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Todavía no hay sorteos. Crea el primero arriba.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+.venv
+__pycache__
+*.db
+*.snap
+client_secret*.json
+token.json
+.env
+.env.*

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  {% if setup %}
+  <h1>Crear contraseña</h1>
+  <p class="muted">Aún no hay administrador. La contraseña que pongas ahora será la del organizador.</p>
+  <form method="post" class="stack">
+    <label>Contraseña
+      <input type="password" name="password" minlength="6" autofocus required>
+    </label>
+    <label>Repite la contraseña
+      <input type="password" name="confirm" minlength="6" required>
+    </label>
+    <button class="primary">Crear y entrar</button>
+  </form>
+  {% else %}
+  <h1>Entrar</h1>
+  <form method="post" class="stack">
+    <label>Contraseña del organizador
+      <input type="password" name="password" autofocus required>
+    </label>
+    <button class="primary">Entrar</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
