@@ -4,7 +4,7 @@ Secret Santa web app (UI in Spanish). An admin creates draws ("sorteos"), adds f
 
 ## Environment values
 
-The repo is public, so concrete values (project, URL, bucket, accounts) are **not** stored here. They live in `.env` at the repo root, which is gitignored; GitHub has the same names as repository secrets. Load them before running any command below:
+The repo is public, so concrete values (project, URL, bucket, accounts) are **not** stored here. They live in `.env` at the repo root, which is gitignored. Load them before running any command below:
 
 ```
 set -a; source .env; set +a
@@ -19,6 +19,7 @@ set -a; source .env; set +a
 | `DB_BUCKET` | GCS bucket holding the SQLite file |
 | `SERVICE_ACCOUNT` | Cloud Run runtime service account |
 | `GCLOUD_ACCOUNT` | gcloud account to use (it is not the default project's account) |
+| `DEPLOY_SERVICE_ACCOUNT` | Service account the Cloud Build trigger runs as |
 
 If `.env` is missing, ask the user for these values; do not guess them.
 
@@ -34,6 +35,7 @@ If `.env` is missing, ask the user for these values; do not guess them.
 
 - **SQLite in GCS.** The DB is the object `amigosecreto.db` in `$DB_BUCKET`. At startup it is downloaded to `/tmp/amigosecreto.db`. Every write goes through `write(fn)`, which takes a lock, commits, takes a snapshot with the sqlite backup API, and uploads it. This only works with **one writer**, so Cloud Run runs with `--max-instances 1` and gunicorn with 1 worker. Do not raise either one.
 - **Tables:** `groups` (name, budget, event_date, drawn_at) and `participants` (group_id, name, email, assigned_to, email_sent; email is unique per group).
+- **Editing after the draw:** `/g/<id>/participants/<pid>/edit` changes name/email and keeps the matches. A new email resets `email_sent` to 0; the form can send the email right away.
 - **Draw algorithm:** shuffle with `SystemRandom` and form one single cycle where each person gives to the next. Nobody draws themself and there are no closed pairs. A group needs at least 3 people. Removing a participant resets the draw.
 
 ## Secrets (Secret Manager, in `$GCP_PROJECT`)
@@ -60,12 +62,23 @@ If `.env` is missing, ask the user for these values; do not guess them.
   - `storage.objectAdmin` on the bucket;
   - `secretAccessor` and `secretVersionAdder` on the admin and Gmail secrets;
   - `secretAccessor` on the secret key.
+- Cloud Build (2nd gen) in `$GCP_REGION`: connection `amigosecreto-github` (Cloud Build GitHub App), linked repository `amigosecreto`, trigger `amigosecreto-deploy` on pushes to `^main$` running `cloudbuild.yaml`.
+- Deployer service account `$DEPLOY_SERVICE_ACCOUNT` (the trigger runs as it): `artifactregistry.writer` on the `amigosecreto` Artifact Registry repo, `run.developer` on the service only, `iam.serviceAccountUser` on `$SERVICE_ACCOUNT`, `logging.logWriter` on the project.
+- Docker images: `$GCP_REGION-docker.pkg.dev/$GCP_PROJECT/amigosecreto/app:<git sha>`.
 - Container env vars: `DB_BUCKET`, `SECRETS_PROJECT` (= `$GCP_PROJECT`), and `SECRET_KEY` (from the secret).
 - `/healthz` is reserved by Cloud Run's frontend, so the health check route is `/health`.
 
 ## Commands
 
-Deploy (keeps the existing env, secrets, service account and scaling settings):
+**Normal deploy: push to `main`.** The Cloud Build trigger runs `cloudbuild.yaml`: a sanity check, image build, push to Artifact Registry, deploy to Cloud Run (only the image changes; env, secrets, service account and max-instances stay), and a `/health` check. `cloudbuild.yaml` uses only Cloud Build's built-in `$PROJECT_ID`, `$LOCATION` and `$COMMIT_SHA`, so it holds no project values. No keys or GitHub secrets are involved.
+
+Run the trigger by hand, and watch builds:
+```
+gcloud builds triggers run amigosecreto-deploy --branch main --region "$GCP_REGION" --project "$GCP_PROJECT"
+gcloud builds list --region "$GCP_REGION" --project "$GCP_PROJECT" --limit 5
+```
+
+Manual deploy from this machine (fallback; builds with Cloud Build from source):
 ```
 gcloud run deploy "$SERVICE_NAME" --source . --project "$GCP_PROJECT" --region "$GCP_REGION" --account "$GCLOUD_ACCOUNT" --quiet
 ```

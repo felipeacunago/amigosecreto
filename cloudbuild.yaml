@@ -1,0 +1,57 @@
+# Run by the Cloud Build trigger on every push to main.
+# $PROJECT_ID, $LOCATION and $COMMIT_SHA are filled in by Cloud Build,
+# so no project-specific values live in this (public) repo.
+substitutions:
+  _SERVICE: amigosecreto
+  _AR_REPO: amigosecreto
+  _IMAGE: ${LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/app:${COMMIT_SHA}
+
+options:
+  logging: CLOUD_LOGGING_ONLY # required when the trigger uses its own service account
+  dynamicSubstitutions: true
+
+steps:
+  - id: sanity-check
+    name: python:3.12-slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        pip install -q --root-user-action=ignore -r requirements.txt
+        DB_PATH=/tmp/test.db python -c "
+        import app
+        c = app.app.test_client()
+        assert c.get('/health').data == b'ok'
+        assert c.get('/login').status_code == 200
+        print('sanity ok')
+        "
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: [build, -t, "${_IMAGE}", .]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_IMAGE}"]
+
+  # Only the image changes: env vars, secrets, service account and
+  # max-instances=1 stay as configured on the service.
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args: [run, deploy, "${_SERVICE}", --image, "${_IMAGE}", --region, "${LOCATION}", --quiet]
+
+  - id: health-check
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        URL=$(gcloud run services describe ${_SERVICE} --region ${LOCATION} --format 'value(status.url)')
+        for i in 1 2 3 4 5; do
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "$$URL/health")" = "200" ] && { echo healthy; exit 0; }
+          sleep 5
+        done
+        echo "health check failed"; exit 1
+
+images: ["${_IMAGE}"]
