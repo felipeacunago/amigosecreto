@@ -504,6 +504,54 @@ def add_participant(group_id):
     return redirect(url_for("group", group_id=group_id))
 
 
+@app.route("/g/<int:group_id>/participants/<int:pid>/edit", methods=["GET", "POST"])
+@login_required
+def edit_participant(group_id, pid):
+    """Change a participant's name or email. The draw is kept as is."""
+    grp = get_group(group_id)
+    if grp is None:
+        return redirect(url_for("index"))
+    person = db().execute(
+        "SELECT * FROM participants WHERE id=? AND group_id=?", (pid, group_id)).fetchone()
+    if person is None:
+        flash("Esa persona no está en este sorteo", "error")
+        return redirect(url_for("group", group_id=group_id))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        if not name or not EMAIL_RE.match(email):
+            flash("Necesito un nombre y un email válido", "error")
+            return render_template("edit_participant.html", group=grp, person=person,
+                                   name=name, email=email, gmail_ok=gmail_configured())
+        email_changed = email != person["email"]
+        try:
+            # A new address has not received the email yet, so mark it as pending.
+            write(lambda c: c.execute(
+                "UPDATE participants SET name=?, email=?, email_sent=CASE WHEN ? THEN 0 ELSE email_sent END "
+                "WHERE id=? AND group_id=?",
+                (name, email, email_changed, pid, group_id)))
+        except sqlite3.IntegrityError:
+            flash(f"{email} ya está en este sorteo", "error")
+            return render_template("edit_participant.html", group=grp, person=person,
+                                   name=name, email=email, gmail_ok=gmail_configured())
+
+        if grp["drawn_at"] and request.form.get("send") == "1":
+            sent, failed = send_emails(group_id, pids={pid})
+            if sent:
+                flash(f"Datos de {name} actualizados y correo enviado a {email} ✉️", "ok")
+            for f in failed:
+                flash(f"Datos guardados, pero no se pudo enviar → {f}", "error")
+        elif grp["drawn_at"] and email_changed:
+            flash(f"Correo de {name} actualizado. Está pendiente de envío.", "ok")
+        else:
+            flash(f"Datos de {name} actualizados", "ok")
+        return redirect(url_for("group", group_id=group_id))
+
+    return render_template("edit_participant.html", group=grp, person=person,
+                           name=person["name"], email=person["email"], gmail_ok=gmail_configured())
+
+
 @app.route("/g/<int:group_id>/participants/<int:pid>/delete", methods=["POST"])
 @login_required
 def delete_participant(group_id, pid):

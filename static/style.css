@@ -67,3 +67,8 @@ a.link { text-decoration: none; }
 .copy code { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; word-break: break-all; font-size: .85rem; }
 th.check, td.check { width: 28px; padding-right: 0; }
 td.check input, th.check input { width: 18px; height: 18px; accent-color: var(--primary); }
+td.nowrap { white-space: nowrap; }
+form.inline { display: inline; }
+.card.narrow-wide { max-width: 480px; margin: 16px auto; }
+label.check-row { flex-direction: row; align-items: center; gap: 8px; font-size: .95rem; }
+label.check-row input { width: 18px; height: 18px; accent-color: var(--primary); }

@@ -37,8 +37,9 @@
         <td>{{ p.name }}</td>
         <td class="muted">{{ p.email }}</td>
         {% if group.drawn_at %}<td>{% if p.email_sent %}<span class="pill ok">Enviado</span>{% else %}<span class="pill">No enviado</span>{% endif %}</td>{% endif %}
-        <td class="right">
-          <form method="post" action="{{ url_for('delete_participant', group_id=group.id, pid=p.id) }}"
+        <td class="right nowrap">
+          <a class="link" href="{{ url_for('edit_participant', group_id=group.id, pid=p.id) }}" title="Editar" aria-label="Editar a {{ p.name }}">✎</a>
+          <form method="post" class="inline" action="{{ url_for('delete_participant', group_id=group.id, pid=p.id) }}"
                 {% if group.drawn_at %}onsubmit="return confirm('Quitar a alguien anula el sorteo actual. ¿Seguir?')"{% endif %}>
             <button class="link danger-text" title="Quitar">✕</button>
           </form>

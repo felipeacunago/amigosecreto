@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Editar a {{ person.name }} · Amigo Secreto{% endblock %}
+{% block content %}
+<section class="card narrow-wide">
+  <p class="muted"><a href="{{ url_for('group', group_id=group.id) }}">← {{ group.name }}</a></p>
+  <h1>Editar participante</h1>
+  {% if group.drawn_at %}
+  <p class="muted">El sorteo se mantiene: cambiar el nombre o el correo no cambia a quién le toca regalar.</p>
+  {% endif %}
+  <form method="post" class="stack">
+    <label>Nombre
+      <input name="name" value="{{ name }}" required>
+    </label>
+    <label>Email
+      <input name="email" type="email" value="{{ email }}" required>
+    </label>
+    {% if group.drawn_at %}
+    <label class="check-row">
+      <input type="checkbox" name="send" value="1" {% if gmail_ok %}checked{% else %}disabled{% endif %}>
+      Enviarle su correo del sorteo al guardar
+    </label>
+    {% endif %}
+    <div class="row">
+      <button class="primary">Guardar</button>
+      <a class="link" href="{{ url_for('group', group_id=group.id) }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
